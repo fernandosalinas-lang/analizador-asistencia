@@ -1,0 +1,1561 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Analizador de Asistencia — Premio Mensual</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root {
+  --bg: #f8f8f4;
+  --surface: #ffffff;
+  --surface2: #f2f1ec;
+  --surface3: #eceae4;
+  --border: rgba(0,0,0,0.12);
+  --border2: rgba(0,0,0,0.22);
+  --text: #1a1a1a;
+  --text2: #666660;
+  --text3: #999994;
+  --green: #1D9E75;
+  --green-bg: #E1F5EE;
+  --green-text: #0F6E56;
+  --red: #E24B4A;
+  --red-bg: #FCEBEB;
+  --red-text: #A32D2D;
+  --amber: #BA7517;
+  --amber-bg: #FAEEDA;
+  --amber-text: #854F0B;
+  --blue: #378ADD;
+  --blue-bg: #E6F1FB;
+  --blue-text: #185FA5;
+  --r-sm: 6px;
+  --r-md: 8px;
+  --r-lg: 12px;
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  --mono: "SF Mono", "Fira Code", "Consolas", monospace;
+  --shadow: 0 8px 24px rgba(0,0,0,0.06);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  min-height: 100%;
+}
+
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+/* Layout */
+.app {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 3rem;
+}
+
+.app-header {
+  margin-bottom: 1.5rem;
+}
+
+.app-header h1 {
+  font-size: 22px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.app-header p {
+  font-size: 13px;
+  color: var(--text2);
+}
+
+/* Sections */
+.section {
+  background: var(--surface);
+  border: 0.5px solid var(--border);
+  border-radius: var(--r-lg);
+  padding: 1.25rem;
+  margin-bottom: 1rem;
+  box-shadow: var(--shadow);
+}
+
+.section-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text2);
+  text-transform: uppercase;
+  letter-spacing: .05em;
+  margin-bottom: 1rem;
+}
+
+/* Grid */
+.config-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.config-grid.three {
+  grid-template-columns: 1.4fr 1fr 1fr;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.field label {
+  font-size: 12px;
+  color: var(--text2);
+  font-weight: 600;
+}
+
+.field input[type=text],
+.field input[type=time] {
+  border: 0.5px solid var(--border2);
+  border-radius: var(--r-md);
+  padding: 9px 10px;
+  font-size: 13px;
+  font-family: var(--font);
+  background: var(--surface);
+  color: var(--text);
+  width: 100%;
+  outline: none;
+  transition: border-color .15s, box-shadow .15s, background .15s;
+}
+
+.field input:focus {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 2px rgba(55,138,221,.15);
+}
+
+.field .hint {
+  font-size: 11px;
+  color: var(--text3);
+}
+
+/* Checkbox row */
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+}
+
+.check-row input[type=checkbox] {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--blue);
+  cursor: pointer;
+}
+
+.check-row label {
+  font-size: 13px;
+  color: var(--text);
+  cursor: pointer;
+}
+
+/* Upload area */
+.upload-area {
+  border: 1.5px dashed var(--border2);
+  border-radius: var(--r-lg);
+  padding: 2.5rem 1rem;
+  text-align: center;
+  cursor: pointer;
+  background: var(--surface2);
+  transition: background .15s, border-color .15s, transform .15s;
+  user-select: none;
+}
+
+.upload-area:hover {
+  background: var(--surface3);
+}
+
+.upload-area.drag {
+  background: #dfeee8;
+  border-color: var(--green);
+  transform: scale(1.005);
+}
+
+.upload-area input {
+  display: none;
+}
+
+.upload-icon {
+  font-size: 32px;
+  margin-bottom: .5rem;
+}
+
+.upload-title {
+  font-size: 15px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.upload-sub {
+  font-size: 13px;
+  color: var(--text2);
+}
+
+/* Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 16px;
+  border-radius: var(--r-md);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 0.5px solid var(--border2);
+  background: var(--surface);
+  color: var(--text);
+  transition: background .12s, transform .08s, opacity .12s;
+  font-family: var(--font);
+}
+
+.btn:hover {
+  background: var(--surface2);
+}
+
+.btn:active {
+  transform: scale(.98);
+}
+
+.btn:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.btn-primary {
+  background: #1a1a1a;
+  color: #fff;
+  border-color: #1a1a1a;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: #333;
+}
+
+.btn-green {
+  background: var(--green-bg);
+  color: var(--green-text);
+  border-color: #9FE1CB;
+}
+
+.btn-green:hover {
+  background: #c8eddf;
+}
+
+.btn-ghost {
+  background: transparent;
+}
+
+.btn-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 1rem;
+}
+
+/* Stats */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0,1fr));
+  gap: 10px;
+  margin-bottom: 1.25rem;
+}
+
+.stat {
+  background: var(--surface2);
+  border-radius: var(--r-md);
+  padding: .85rem 1rem;
+  border: 0.5px solid var(--border);
+}
+
+.stat-label {
+  font-size: 12px;
+  color: var(--text2);
+  margin-bottom: 4px;
+}
+
+.stat-num {
+  font-size: 24px;
+  font-weight: 600;
+}
+
+.c-green { color: var(--green); }
+.c-red { color: var(--red); }
+.c-amber { color: var(--amber); }
+
+/* Tabs */
+.tabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: .75rem;
+  flex-wrap: wrap;
+}
+
+.tab {
+  padding: 7px 14px;
+  border: 0.5px solid var(--border2);
+  border-radius: var(--r-md);
+  font-size: 13px;
+  cursor: pointer;
+  background: transparent;
+  color: var(--text2);
+  font-family: var(--font);
+  font-weight: 500;
+}
+
+.tab.active {
+  background: var(--surface2);
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* Table */
+.table-wrap {
+  border: 0.5px solid var(--border);
+  border-radius: var(--r-lg);
+  overflow: auto;
+  background: var(--surface);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  min-width: 760px;
+}
+
+th {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text2);
+  text-align: left;
+  padding: 10px 10px;
+  border-bottom: 0.5px solid var(--border);
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  background: var(--surface);
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+th:hover {
+  color: var(--text);
+}
+
+td {
+  padding: 8px 10px;
+  border-bottom: 0.5px solid var(--border);
+  color: var(--text);
+  vertical-align: middle;
+  background: var(--surface);
+}
+
+tr:last-child td {
+  border-bottom: none;
+}
+
+tr.clickable {
+  cursor: pointer;
+}
+
+tr.clickable:hover td {
+  background: var(--surface2);
+}
+
+/* Badges */
+.badge {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 20px;
+  white-space: nowrap;
+}
+
+.b-ok {
+  background: var(--green-bg);
+  color: var(--green-text);
+}
+
+.b-no {
+  background: var(--red-bg);
+  color: var(--red-text);
+}
+
+.b-warn {
+  background: var(--amber-bg);
+  color: var(--amber-text);
+}
+
+/* Notices */
+.notice {
+  padding: .75rem 1rem;
+  border-radius: var(--r-md);
+  font-size: 12px;
+  margin-bottom: 1rem;
+  border: 0.5px solid transparent;
+}
+
+.notice-green {
+  background: var(--green-bg);
+  color: var(--green-text);
+  border-color: #9FE1CB;
+}
+
+.notice-red {
+  background: var(--red-bg);
+  color: var(--red-text);
+  border-color: #F7C1C1;
+}
+
+.notice-blue {
+  background: var(--blue-bg);
+  color: var(--blue-text);
+  border-color: #B9D8F4;
+}
+
+/* Modal */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.45);
+  z-index: 200;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+}
+
+.modal-overlay.open {
+  display: flex;
+}
+
+.modal {
+  background: var(--surface);
+  border-radius: var(--r-lg);
+  border: 0.5px solid var(--border);
+  width: min(700px, 95vw);
+  max-height: 85vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.18);
+}
+
+.modal-header {
+  padding: 1rem 1.25rem;
+  border-bottom: 0.5px solid var(--border);
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.modal-title {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.modal-sub {
+  font-size: 12px;
+  color: var(--text2);
+  margin-top: 3px;
+}
+
+.modal-close {
+  background: none;
+  border: none;
+  font-size: 22px;
+  cursor: pointer;
+  color: var(--text2);
+  padding: 0 2px;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.modal-body {
+  overflow-y: auto;
+}
+
+.day-row {
+  display: grid;
+  grid-template-columns: 150px 1fr;
+  align-items: start;
+  gap: 8px;
+  padding: 8px 1.25rem;
+  border-bottom: 0.5px solid var(--border);
+}
+
+.day-row:last-child {
+  border-bottom: none;
+}
+
+.day-name {
+  font-size: 12px;
+  color: var(--text2);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.day-fich {
+  font-size: 12px;
+  font-family: var(--mono);
+  color: var(--text);
+  word-break: break-word;
+}
+
+.day-obs {
+  font-size: 11px;
+  color: var(--red-text);
+  margin-top: 2px;
+}
+
+.dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.dot-ok { background: var(--green); }
+.dot-no { background: var(--red); }
+.dot-warn { background: var(--amber); }
+
+/* Footer note */
+.small-note {
+  font-size: 12px;
+  color: var(--text3);
+  margin-top: .5rem;
+}
+
+/* Responsive */
+@media (max-width: 800px) {
+  .config-grid.three {
+    grid-template-columns: 1fr;
+  }
+
+  .stats-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .config-grid,
+  .config-grid.three {
+    grid-template-columns: 1fr;
+  }
+
+  .stats-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .day-row {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+
+  .app-header h1 {
+    font-size: 20px;
+  }
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="app-header">
+    <h1>Analizador de Asistencia — Premio Mensual</h1>
+    <p>Configurá los parámetros, subí el informe del reloj y exportá los resultados.</p>
+  </div>
+
+  <!-- CONFIG -->
+  <div class="section">
+    <div class="section-title">Parámetros del período</div>
+
+    <div id="config-message" class="notice notice-blue" style="display:none;"></div>
+
+    <div class="config-grid three">
+      <div class="field">
+        <label for="cfg-sector">Nombre del sector / período</label>
+        <input type="text" id="cfg-sector" value="Docentes Primaria — Marzo 2026" placeholder="ej: Docentes Primaria — Marzo 2026">
+      </div>
+      <div class="field">
+        <label for="cfg-entrada">Horario límite de entrada</label>
+        <input type="time" id="cfg-entrada" value="07:45">
+        <span class="hint">Entrada hasta este horario (inclusive)</span>
+      </div>
+      <div class="field">
+        <label for="cfg-salida">Horario mínimo de salida</label>
+        <input type="time" id="cfg-salida" value="12:45">
+        <span class="hint">Salida desde este horario (inclusive)</span>
+      </div>
+    </div>
+
+    <div style="margin-top:1rem">
+      <div class="field">
+        <label for="cfg-feriados">Feriados a excluir</label>
+        <input type="text" id="cfg-feriados" value="" placeholder="ej: 23/03/2026, 24/03/2026, 01/04/2026">
+        <span class="hint">Fechas separadas por coma en formato DD/MM/YYYY</span>
+      </div>
+    </div>
+
+    <div style="margin-top:1rem">
+      <div class="section-title" style="margin-bottom:.5rem">Días laborables</div>
+      <div style="display:flex; flex-wrap:wrap; gap:4px 24px;">
+        <div class="check-row"><input type="checkbox" id="d-lun" checked><label for="d-lun">Lunes</label></div>
+        <div class="check-row"><input type="checkbox" id="d-mar" checked><label for="d-mar">Martes</label></div>
+        <div class="check-row"><input type="checkbox" id="d-mie" checked><label for="d-mie">Miércoles</label></div>
+        <div class="check-row"><input type="checkbox" id="d-jue" checked><label for="d-jue">Jueves</label></div>
+        <div class="check-row"><input type="checkbox" id="d-vie" checked><label for="d-vie">Viernes</label></div>
+        <div class="check-row"><input type="checkbox" id="d-sab"><label for="d-sab">Sábado</label></div>
+        <div class="check-row"><input type="checkbox" id="d-dom"><label for="d-dom">Domingo</label></div>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn" type="button" onclick="saveConfig(true)">Guardar configuración</button>
+      <button class="btn btn-ghost" type="button" onclick="clearSavedConfig()">Borrar configuración guardada</button>
+    </div>
+  </div>
+
+  <!-- UPLOAD -->
+  <div class="section">
+    <div class="section-title">Informe del reloj</div>
+
+    <div id="file-message" class="notice notice-blue" style="display:none;"></div>
+
+    <div class="upload-area" id="dropZone" onclick="document.getElementById('fileInput').click()">
+      <input type="file" id="fileInput" accept=".xlsx,.xls">
+      <div class="upload-icon">📂</div>
+      <div class="upload-title" id="upload-title">Subí el informe del reloj</div>
+      <div class="upload-sub" id="upload-sub">Hacé clic o arrastrá el archivo .xls / .xlsx aquí</div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-primary" type="button" onclick="analyzeFile()" id="btn-analyze" disabled>Analizar</button>
+      <button class="btn" type="button" onclick="resetAnalysis()">Reiniciar</button>
+    </div>
+  </div>
+
+  <!-- RESULTS -->
+  <div id="results-section" style="display:none">
+    <div id="notice-box" class="notice notice-green"></div>
+
+    <div class="stats-grid">
+      <div class="stat">
+        <div class="stat-label">Total empleados</div>
+        <div class="stat-num" id="st-total">—</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Con premio</div>
+        <div class="stat-num c-green" id="st-ok">—</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Con ausencias</div>
+        <div class="stat-num c-red" id="st-aus">—</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Con observaciones</div>
+        <div class="stat-num c-amber" id="st-warn">—</div>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" onclick="setTab('todos',this)">Todos</button>
+      <button class="tab" onclick="setTab('ok',this)">Con premio</button>
+      <button class="tab" onclick="setTab('noOk',this)">Sin premio</button>
+      <button class="tab" onclick="setTab('ausentes',this)">Con ausencias</button>
+      <button class="tab" onclick="setTab('observados',this)">Con observaciones</button>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th onclick="sortBy('legajo')">Legajo <span id="arr-legajo">↕</span></th>
+            <th onclick="sortBy('nombre')">Nombre <span id="arr-nombre">↕</span></th>
+            <th onclick="sortBy('ausentes')">Ausencias <span id="arr-ausentes">↑</span></th>
+            <th onclick="sortBy('incumple')">Fuera horario <span id="arr-incumple">↕</span></th>
+            <th onclick="sortBy('diasOk')">Días ok <span id="arr-diasOk">↕</span></th>
+            <th>Estado</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+
+    <div class="btn-row" style="margin-top:1rem">
+      <button class="btn btn-green" type="button" onclick="exportExcel()">Exportar Excel detallado</button>
+      <button class="btn" type="button" onclick="exportCSV()">Exportar CSV resumen</button>
+    </div>
+
+    <p class="small-note">Clic en una fila para ver el detalle día a día del empleado.</p>
+  </div>
+
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-header">
+      <div>
+        <div class="modal-title" id="modal-title"></div>
+        <div class="modal-sub" id="modal-sub"></div>
+      </div>
+      <button class="modal-close" type="button" onclick="closeModal()">×</button>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+  </div>
+</div>
+
+<script>
+// ── State ──────────────────────────────────────────────────────────────────
+let rawFile = null;
+let results = [];
+let workingDays = [];
+let currentTab = 'todos';
+let sortKey = 'ausentes';
+let sortDir = 1;
+
+// ── Elements ───────────────────────────────────────────────────────────────
+const dropZone = document.getElementById('dropZone');
+const fileInput = document.getElementById('fileInput');
+const btnAnalyze = document.getElementById('btn-analyze');
+const uploadTitle = document.getElementById('upload-title');
+const uploadSub = document.getElementById('upload-sub');
+const fileMessage = document.getElementById('file-message');
+const configMessage = document.getElementById('config-message');
+const modalOverlay = document.getElementById('modalOverlay');
+
+// ── Init ───────────────────────────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded', () => {
+  loadSavedConfig();
+  bindAutoSave();
+});
+
+// ── Messages ───────────────────────────────────────────────────────────────
+function showMessage(el, text, type = 'blue') {
+  el.className = `notice notice-${type}`;
+  el.textContent = text;
+  el.style.display = 'block';
+}
+
+function hideMessage(el) {
+  el.style.display = 'none';
+  el.textContent = '';
+}
+
+// ── Config persistence ─────────────────────────────────────────────────────
+function getConfigInputs() {
+  return {
+    sector: document.getElementById('cfg-sector'),
+    entrada: document.getElementById('cfg-entrada'),
+    salida: document.getElementById('cfg-salida'),
+    feriados: document.getElementById('cfg-feriados'),
+    dias: {
+      1: document.getElementById('d-lun'),
+      2: document.getElementById('d-mar'),
+      3: document.getElementById('d-mie'),
+      4: document.getElementById('d-jue'),
+      5: document.getElementById('d-vie'),
+      6: document.getElementById('d-sab'),
+      0: document.getElementById('d-dom')
+    }
+  };
+}
+
+function bindAutoSave() {
+  const cfg = getConfigInputs();
+  cfg.sector.addEventListener('input', () => saveConfig());
+  cfg.entrada.addEventListener('change', () => saveConfig());
+  cfg.salida.addEventListener('change', () => saveConfig());
+  cfg.feriados.addEventListener('input', () => saveConfig());
+
+  Object.values(cfg.dias).forEach(chk => {
+    chk.addEventListener('change', () => saveConfig());
+  });
+}
+
+function saveConfig(showToast = false) {
+  const cfg = {
+    sector: document.getElementById('cfg-sector').value,
+    entrada: document.getElementById('cfg-entrada').value,
+    salida: document.getElementById('cfg-salida').value,
+    feriados: document.getElementById('cfg-feriados').value,
+    diasActivos: {
+      0: document.getElementById('d-dom').checked,
+      1: document.getElementById('d-lun').checked,
+      2: document.getElementById('d-mar').checked,
+      3: document.getElementById('d-mie').checked,
+      4: document.getElementById('d-jue').checked,
+      5: document.getElementById('d-vie').checked,
+      6: document.getElementById('d-sab').checked
+    }
+  };
+
+  localStorage.setItem('analizador_asistencia_config', JSON.stringify(cfg));
+
+  if (showToast) {
+    showMessage(configMessage, 'Configuración guardada correctamente en este navegador.', 'blue');
+    setTimeout(() => hideMessage(configMessage), 2500);
+  }
+}
+
+function loadSavedConfig() {
+  const saved = localStorage.getItem('analizador_asistencia_config');
+  if (!saved) return;
+
+  try {
+    const cfg = JSON.parse(saved);
+    if (cfg.sector !== undefined) document.getElementById('cfg-sector').value = cfg.sector;
+    if (cfg.entrada !== undefined) document.getElementById('cfg-entrada').value = cfg.entrada;
+    if (cfg.salida !== undefined) document.getElementById('cfg-salida').value = cfg.salida;
+    if (cfg.feriados !== undefined) document.getElementById('cfg-feriados').value = cfg.feriados;
+
+    if (cfg.diasActivos) {
+      document.getElementById('d-dom').checked = !!cfg.diasActivos[0];
+      document.getElementById('d-lun').checked = !!cfg.diasActivos[1];
+      document.getElementById('d-mar').checked = !!cfg.diasActivos[2];
+      document.getElementById('d-mie').checked = !!cfg.diasActivos[3];
+      document.getElementById('d-jue').checked = !!cfg.diasActivos[4];
+      document.getElementById('d-vie').checked = !!cfg.diasActivos[5];
+      document.getElementById('d-sab').checked = !!cfg.diasActivos[6];
+    }
+
+    showMessage(configMessage, 'Se cargó la configuración guardada automáticamente.', 'blue');
+    setTimeout(() => hideMessage(configMessage), 2500);
+  } catch (err) {
+    console.error('Error cargando configuración guardada:', err);
+  }
+}
+
+function clearSavedConfig() {
+  localStorage.removeItem('analizador_asistencia_config');
+  showMessage(configMessage, 'Se eliminó la configuración guardada de este navegador.', 'blue');
+  setTimeout(() => hideMessage(configMessage), 2500);
+}
+
+// ── File handling ──────────────────────────────────────────────────────────
+dropZone.addEventListener('dragover', e => {
+  e.preventDefault();
+  dropZone.classList.add('drag');
+});
+
+dropZone.addEventListener('dragleave', () => {
+  dropZone.classList.remove('drag');
+});
+
+dropZone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropZone.classList.remove('drag');
+  const f = e.dataTransfer.files[0];
+  if (f) setFile(f);
+});
+
+fileInput.addEventListener('change', () => {
+  if (fileInput.files[0]) setFile(fileInput.files[0]);
+});
+
+function setFile(f) {
+  if (!f) return;
+
+  const validExt = /\.(xls|xlsx)$/i.test(f.name);
+  if (!validExt) {
+    rawFile = null;
+    btnAnalyze.disabled = true;
+    uploadTitle.textContent = 'Subí el informe del reloj';
+    uploadSub.textContent = 'Hacé clic o arrastrá el archivo .xls / .xlsx aquí';
+    showMessage(fileMessage, 'El archivo debe ser Excel (.xls o .xlsx).', 'red');
+    return;
+  }
+
+  rawFile = f;
+  uploadTitle.textContent = f.name;
+  uploadSub.textContent = `${(f.size / 1024).toFixed(0)} KB — listo para analizar`;
+  btnAnalyze.disabled = false;
+  hideMessage(fileMessage);
+}
+
+// ── Config helpers ─────────────────────────────────────────────────────────
+function getConfig() {
+  const timeToMins = t => {
+    const [h, m] = String(t || '').split(':').map(Number);
+    if (Number.isNaN(h) || Number.isNaN(m)) return null;
+    return h * 60 + m;
+  };
+
+  const feriados = document.getElementById('cfg-feriados').value
+    .split(',')
+    .map(s => s.trim())
+    .filter(Boolean);
+
+  const diasActivos = {
+    0: document.getElementById('d-dom').checked,
+    1: document.getElementById('d-lun').checked,
+    2: document.getElementById('d-mar').checked,
+    3: document.getElementById('d-mie').checked,
+    4: document.getElementById('d-jue').checked,
+    5: document.getElementById('d-vie').checked,
+    6: document.getElementById('d-sab').checked,
+  };
+
+  return {
+    sector: document.getElementById('cfg-sector').value.trim() || 'Análisis de asistencia',
+    entradaMax: timeToMins(document.getElementById('cfg-entrada').value),
+    salidaMin: timeToMins(document.getElementById('cfg-salida').value),
+    feriados,
+    diasActivos
+  };
+}
+
+function validarConfiguracion(cfg) {
+  if (cfg.entradaMax === null || cfg.salidaMin === null) {
+    return 'Los horarios de entrada y salida deben ser válidos.';
+  }
+
+  const fechasInvalidas = cfg.feriados.filter(f => !/^\d{2}\/\d{2}\/\d{4}$/.test(f));
+  if (fechasInvalidas.length) {
+    return `Hay feriados con formato inválido: ${fechasInvalidas.join(', ')}`;
+  }
+
+  const algunDiaActivo = Object.values(cfg.diasActivos).some(Boolean);
+  if (!algunDiaActivo) {
+    return 'Debés seleccionar al menos un día laborable.';
+  }
+
+  return null;
+}
+
+// ── Parse XLS ──────────────────────────────────────────────────────────────
+function analyzeFile() {
+  hideMessage(fileMessage);
+
+  if (!rawFile) {
+    showMessage(fileMessage, 'Primero tenés que seleccionar un archivo Excel.', 'red');
+    return;
+  }
+
+  if (!/\.(xls|xlsx)$/i.test(rawFile.name)) {
+    showMessage(fileMessage, 'El archivo debe ser Excel (.xls o .xlsx).', 'red');
+    return;
+  }
+
+  const cfg = getConfig();
+  const errorCfg = validarConfiguracion(cfg);
+  if (errorCfg) {
+    showMessage(fileMessage, errorCfg, 'red');
+    return;
+  }
+
+  saveConfig();
+
+  const originalBtnText = btnAnalyze.textContent;
+  btnAnalyze.disabled = true;
+  btnAnalyze.textContent = 'Analizando...';
+
+  const reader = new FileReader();
+
+  reader.onload = e => {
+    try {
+      const wb = XLSX.read(e.target.result, { type: 'array' });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const raw = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+
+      processData(raw);
+
+      if (!results.length) {
+        showMessage(fileMessage, 'No se encontraron empleados válidos en el archivo. Revisá el formato del informe exportado.', 'red');
+        document.getElementById('results-section').style.display = 'none';
+      } else {
+        showMessage(fileMessage, 'Archivo analizado correctamente.', 'blue');
+        setTimeout(() => hideMessage(fileMessage), 2500);
+      }
+    } catch (err) {
+      console.error(err);
+      showMessage(fileMessage, 'No se pudo leer el archivo. Verificá que sea un Excel válido y que tenga el formato esperado.', 'red');
+    } finally {
+      btnAnalyze.disabled = false;
+      btnAnalyze.textContent = originalBtnText;
+    }
+  };
+
+  reader.onerror = () => {
+    btnAnalyze.disabled = false;
+    btnAnalyze.textContent = originalBtnText;
+    showMessage(fileMessage, 'Ocurrió un error al leer el archivo.', 'red');
+  };
+
+  reader.readAsArrayBuffer(rawFile);
+}
+
+function parseTime(s) {
+  if (!s) return null;
+  const m = String(s).match(/(\d{1,2}):(\d{2})/);
+  if (!m) return null;
+  return parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
+}
+
+function fmtMins(mins) {
+  if (mins === null || mins === undefined) return '';
+  return String(Math.floor(mins / 60)).padStart(2, '0') + ':' + String(mins % 60).padStart(2, '0');
+}
+
+function parseDateFromHeader(str) {
+  const m = String(str).match(/(\d{2}\/\d{2}\/\d{4})/);
+  return m ? m[1] : null;
+}
+
+function getDayOfWeek(dateStr) {
+  const [d, mo, y] = dateStr.split('/').map(Number);
+  return new Date(y, mo - 1, d).getDay();
+}
+
+function processData(raw) {
+  const cfg = getConfig();
+
+  const days = [];
+  let currentDay = null;
+  let empInDay = [];
+
+  for (const row of raw) {
+    const r = row || [];
+    const col2 = r[2] ? String(r[2]).trim() : '';
+    const col8 = r[8] ? String(r[8]).trim() : '';
+
+    if (col2 && col2.includes('/') && col2.includes('-') && !col8) {
+      if (currentDay && empInDay.length) {
+        days.push({ day: currentDay, employees: empInDay });
+      }
+      currentDay = col2;
+      empInDay = [];
+      continue;
+    }
+
+    const nombre = col2;
+    const legajo = col8;
+
+    if (legajo && /^\d+$/.test(legajo) && nombre && !nombre.startsWith('Persona')) {
+      const fichadas = r[23] ? String(r[23]).trim() : '';
+      empInDay.push({ nombre, legajo, fichadas });
+    }
+  }
+
+  if (currentDay && empInDay.length) {
+    days.push({ day: currentDay, employees: empInDay });
+  }
+
+  const dayMap = {};
+
+  for (const d of days) {
+    const key = d.day;
+    if (!dayMap[key]) {
+      dayMap[key] = d;
+      continue;
+    }
+
+    const existingByLegajo = {};
+    for (const e of dayMap[key].employees) {
+      existingByLegajo[e.legajo] = e;
+    }
+
+    for (const e of d.employees) {
+      if (!existingByLegajo[e.legajo]) {
+        existingByLegajo[e.legajo] = e;
+      } else {
+        const existing = existingByLegajo[e.legajo];
+        const existingLen = (existing.fichadas || '').length;
+        const newLen = (e.fichadas || '').length;
+
+        if (newLen > existingLen) {
+          existingByLegajo[e.legajo] = e;
+        }
+      }
+    }
+
+    dayMap[key] = {
+      day: key,
+      employees: Object.values(existingByLegajo)
+    };
+  }
+
+  const allDays = Object.values(dayMap);
+  const wd = [];
+
+  for (const d of allDays) {
+    const dateStr = parseDateFromHeader(d.day);
+    if (!dateStr) continue;
+    if (cfg.feriados.includes(dateStr)) continue;
+
+    const dow = getDayOfWeek(dateStr);
+    if (!cfg.diasActivos[dow]) continue;
+
+    wd.push(d);
+  }
+
+  workingDays = wd.sort((a, b) => {
+    const da = parseDateFromHeader(a.day);
+    const db = parseDateFromHeader(b.day);
+    return dateToSortable(da) - dateToSortable(db);
+  });
+
+  const empMap = {};
+
+  for (const d of workingDays) {
+    for (const e of d.employees) {
+      if (!empMap[e.legajo]) {
+        empMap[e.legajo] = { nombre: e.nombre, dias: {} };
+      }
+      empMap[e.legajo].nombre = e.nombre;
+      empMap[e.legajo].dias[d.day] = e.fichadas;
+    }
+  }
+
+  results = [];
+
+  for (const [legajo, data] of Object.entries(empMap).sort((a, b) => a[0].localeCompare(b[0], 'es'))) {
+    let ausentes = 0;
+    let incumple = 0;
+    const diasInfo = [];
+
+    for (const d of workingDays) {
+      const fichada = data.dias[d.day] || '';
+      const partes = fichada ? fichada.split(';').map(s => s.trim()).filter(Boolean) : [];
+      const dateStr = parseDateFromHeader(d.day);
+      const dayLabel = d.day.split(' - ')[0];
+
+      if (!partes.length) {
+        diasInfo.push({
+          day: d.day,
+          date: dateStr,
+          dayLabel,
+          estado: 'ausente',
+          fichada: '',
+          obs: ''
+        });
+        ausentes++;
+      } else if (partes.length === 1) {
+        diasInfo.push({
+          day: d.day,
+          date: dateStr,
+          dayLabel,
+          estado: 'incompleto',
+          fichada,
+          obs: 'Solo una marcación'
+        });
+        incumple++;
+      } else {
+        const entrada = parseTime(partes[0]);
+        const salida = parseTime(partes[partes.length - 1]);
+        const obs = [];
+
+        if (entrada !== null && entrada > cfg.entradaMax) {
+          obs.push(`Entrada tarde (${fmtMins(entrada)})`);
+        }
+
+        if (salida !== null && salida < cfg.salidaMin) {
+          obs.push(`Salida temprana (${fmtMins(salida)})`);
+        }
+
+        if (obs.length) {
+          diasInfo.push({
+            day: d.day,
+            date: dateStr,
+            dayLabel,
+            estado: 'fuera_horario',
+            fichada,
+            obs: obs.join(', ')
+          });
+          incumple++;
+        } else {
+          diasInfo.push({
+            day: d.day,
+            date: dateStr,
+            dayLabel,
+            estado: 'ok',
+            fichada,
+            obs: ''
+          });
+        }
+      }
+    }
+
+    const diasOk = diasInfo.filter(d => d.estado === 'ok').length;
+
+    results.push({
+      legajo,
+      nombre: data.nombre,
+      tiene_premio: ausentes === 0 && incumple === 0,
+      ausentes,
+      incumple,
+      diasOk,
+      dias_info: diasInfo
+    });
+  }
+
+  renderResults(cfg);
+}
+
+// ── Render ─────────────────────────────────────────────────────────────────
+function renderResults(cfg) {
+  const total = results.length;
+  const conPremio = results.filter(r => r.tiene_premio).length;
+  const conAus = results.filter(r => r.ausentes > 0).length;
+  const conWarn = results.filter(r => r.incumple > 0).length;
+
+  document.getElementById('st-total').textContent = total;
+  document.getElementById('st-ok').textContent = conPremio;
+  document.getElementById('st-aus').textContent = conAus;
+  document.getElementById('st-warn').textContent = conWarn;
+
+  const feriados = cfg.feriados.length ? ` · Feriados excluidos: ${cfg.feriados.join(', ')}` : '';
+  document.getElementById('notice-box').textContent =
+    `${cfg.sector} · ${workingDays.length} días hábiles analizados${feriados}`;
+
+  document.getElementById('results-section').style.display = 'block';
+  renderTable();
+
+  window.scrollTo({
+    top: document.getElementById('results-section').offsetTop - 20,
+    behavior: 'smooth'
+  });
+}
+
+function getFiltered() {
+  if (currentTab === 'ok') return results.filter(r => r.tiene_premio);
+  if (currentTab === 'noOk') return results.filter(r => !r.tiene_premio);
+  if (currentTab === 'ausentes') return results.filter(r => r.ausentes > 0);
+  if (currentTab === 'observados') return results.filter(r => r.incumple > 0);
+  return results;
+}
+
+function setTab(tab, el) {
+  currentTab = tab;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  renderTable();
+}
+
+function sortBy(key) {
+  if (sortKey === key) {
+    sortDir *= -1;
+  } else {
+    sortKey = key;
+    sortDir = 1;
+  }
+
+  document.querySelectorAll('th span[id^=arr]').forEach(s => s.textContent = '↕');
+  const arrow = document.getElementById('arr-' + key);
+  if (arrow) arrow.textContent = sortDir === 1 ? '↑' : '↓';
+
+  renderTable();
+}
+
+function renderTable() {
+  let rows = [...getFiltered()];
+
+  rows.sort((a, b) => {
+    const va = a[sortKey];
+    const vb = b[sortKey];
+
+    if (typeof va === 'string') {
+      return sortDir * va.localeCompare(vb, 'es', { sensitivity: 'base' });
+    }
+
+    return sortDir * (va - vb);
+  });
+
+  const tbody = document.getElementById('tbody');
+
+  if (!rows.length) {
+    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:2rem;color:#999">Sin resultados en esta categoría</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = rows.map(r => {
+    const estadoBadge = r.tiene_premio
+      ? '<span class="badge b-ok">Con premio</span>'
+      : '<span class="badge b-no">Sin premio</span>';
+
+    const ausC = r.ausentes > 0 ? 'color:var(--red);font-weight:600;' : '';
+    const incC = r.incumple > 0 ? 'color:var(--amber);font-weight:600;' : '';
+
+    return `
+      <tr class="clickable" onclick="openModal('${escapeHtml(r.legajo)}')">
+        <td style="font-family:var(--mono);font-size:12px">${escapeHtml(r.legajo)}</td>
+        <td style="font-weight:600">${escapeHtml(r.nombre)}</td>
+        <td style="${ausC}">${r.ausentes}</td>
+        <td style="${incC}">${r.incumple}</td>
+        <td>${r.diasOk}</td>
+        <td>${estadoBadge}</td>
+      </tr>
+    `;
+  }).join('');
+}
+
+// ── Modal ──────────────────────────────────────────────────────────────────
+function openModal(legajo) {
+  const r = results.find(x => x.legajo === legajo);
+  if (!r) return;
+
+  document.getElementById('modal-title').textContent = `${r.nombre} (${r.legajo})`;
+  document.getElementById('modal-sub').textContent =
+    `${r.diasOk} días ok · ${r.ausentes} ausencias · ${r.incumple} fuera de horario — ${workingDays.length} días hábiles`;
+
+  document.getElementById('modal-body').innerHTML = r.dias_info.map(d => {
+    const dotClass = d.estado === 'ok'
+      ? 'dot-ok'
+      : d.estado === 'ausente'
+        ? 'dot-no'
+        : 'dot-warn';
+
+    const estadoTexto = d.estado === 'ok'
+      ? 'Correcto'
+      : d.estado === 'ausente'
+        ? 'Ausente'
+        : d.estado === 'incompleto'
+          ? 'Marcación incompleta'
+          : 'Fuera de horario';
+
+    const obsHtml = d.obs ? `<div class="day-obs">${escapeHtml(d.obs)}</div>` : '';
+
+    return `
+      <div class="day-row">
+        <div class="day-name">
+          <span class="dot ${dotClass}"></span>
+          ${escapeHtml(d.date || '')}
+          <span style="font-size:11px;opacity:.65">${escapeHtml(d.dayLabel || '')}</span>
+        </div>
+        <div>
+          <div class="day-fich">${escapeHtml(d.fichada || 'Sin marcación')}</div>
+          <div style="font-size:11px;color:var(--text2);margin-top:2px">${estadoTexto}</div>
+          ${obsHtml}
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  modalOverlay.classList.add('open');
+}
+
+function closeModal(e) {
+  if (!e || e.target === modalOverlay) {
+    modalOverlay.classList.remove('open');
+  }
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    closeModal();
+  }
+});
+
+// ── Export CSV ─────────────────────────────────────────────────────────────
+function exportCSV() {
+  if (!results.length) {
+    alert('Primero tenés que analizar un archivo.');
+    return;
+  }
+
+  const cfg = getConfig();
+  const header = ['Legajo', 'Nombre', 'Días hábiles', 'Días OK', 'Ausencias', 'Fuera horario', 'Premio'];
+
+  const rows = results.map(r => [
+    r.legajo,
+    r.nombre,
+    workingDays.length,
+    r.diasOk,
+    r.ausentes,
+    r.incumple,
+    r.tiene_premio ? 'Sí' : 'No'
+  ]);
+
+  const csv = [header, ...rows]
+    .map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(','))
+    .join('\n');
+
+  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' });
+  download(blob, `asistencia_resumen_${slugify(cfg.sector)}.csv`);
+}
+
+// ── Export Excel ───────────────────────────────────────────────────────────
+function exportExcel() {
+  if (!results.length) {
+    alert('Primero tenés que analizar un archivo.');
+    return;
+  }
+
+  const cfg = getConfig();
+  const wb = XLSX.utils.book_new();
+
+  const summaryData = [
+    ['ANÁLISIS DE ASISTENCIA — PREMIO MENSUAL'],
+    [cfg.sector],
+    [`Días hábiles analizados: ${workingDays.length} | Entrada límite: ${document.getElementById('cfg-entrada').value} | Salida mínima: ${document.getElementById('cfg-salida').value}`],
+    cfg.feriados.length ? [`Feriados excluidos: ${cfg.feriados.join(', ')}`] : [],
+    [],
+    ['Legajo', 'Nombre', 'Días hábiles', 'Días OK', 'Ausencias', 'Días fuera horario', 'Premio'],
+    ...results.map(r => [
+      r.legajo,
+      r.nombre,
+      workingDays.length,
+      r.diasOk,
+      r.ausentes,
+      r.incumple,
+      r.tiene_premio ? 'SÍ' : 'NO'
+    ])
+  ].filter(r => r.length > 0);
+
+  const ws1 = XLSX.utils.aoa_to_sheet(summaryData);
+  ws1['!cols'] = [
+    { wch: 10 },
+    { wch: 30 },
+    { wch: 14 },
+    { wch: 10 },
+    { wch: 12 },
+    { wch: 18 },
+    { wch: 8 }
+  ];
+  XLSX.utils.book_append_sheet(wb, ws1, 'Resumen');
+
+  const detailData = [
+    ['Legajo', 'Nombre', 'Premio', 'Fecha', 'Día', 'Estado', 'Fichadas', 'Observación']
+  ];
+
+  for (const r of results) {
+    for (const d of r.dias_info) {
+      const estado = d.estado === 'ok'
+        ? 'Correcto'
+        : d.estado === 'ausente'
+          ? 'Ausente'
+          : d.estado === 'incompleto'
+            ? 'Marcación incompleta'
+            : 'Fuera de horario';
+
+      detailData.push([
+        r.legajo,
+        r.nombre,
+        r.tiene_premio ? 'SÍ' : 'NO',
+        d.date,
+        d.dayLabel,
+        estado,
+        d.fichada,
+        d.obs
+      ]);
+    }
+  }
+
+  const ws2 = XLSX.utils.aoa_to_sheet(detailData);
+  ws2['!cols'] = [
+    { wch: 10 },
+    { wch: 30 },
+    { wch: 8 },
+    { wch: 12 },
+    { wch: 12 },
+    { wch: 22 },
+    { wch: 28 },
+    { wch: 35 }
+  ];
+  XLSX.utils.book_append_sheet(wb, ws2, 'Detalle por empleado');
+
+  const premioData = [
+    ['EMPLEADOS CON PREMIO — ' + cfg.sector],
+    [],
+    ['Legajo', 'Nombre', 'Días OK', 'Días hábiles'],
+    ...results.filter(r => r.tiene_premio).map(r => [
+      r.legajo,
+      r.nombre,
+      r.diasOk,
+      workingDays.length
+    ])
+  ];
+
+  const ws3 = XLSX.utils.aoa_to_sheet(premioData);
+  ws3['!cols'] = [
+    { wch: 10 },
+    { wch: 30 },
+    { wch: 10 },
+    { wch: 14 }
+  ];
+  XLSX.utils.book_append_sheet(wb, ws3, 'Con premio');
+
+  XLSX.writeFile(wb, `asistencia_${slugify(cfg.sector)}.xlsx`);
+}
+
+// ── Utilities ──────────────────────────────────────────────────────────────
+function slugify(s) {
+  return String(s)
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_|_$/g, '');
+}
+
+function download(blob, filename) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+function resetAnalysis() {
+  rawFile = null;
+  results = [];
+  workingDays = [];
+  currentTab = 'todos';
+  sortKey = 'ausentes';
+  sortDir = 1;
+
+  fileInput.value = '';
+  uploadTitle.textContent = 'Subí el informe del reloj';
+  uploadSub.textContent = 'Hacé clic o arrastrá el archivo .xls / .xlsx aquí';
+  btnAnalyze.disabled = true;
+
+  document.getElementById('results-section').style.display = 'none';
+  document.getElementById('tbody').innerHTML = '';
+
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  const firstTab = document.querySelector('.tab');
+  if (firstTab) firstTab.classList.add('active');
+
+  document.querySelectorAll('th span[id^=arr]').forEach(s => s.textContent = '↕');
+  const defaultArrow = document.getElementById('arr-ausentes');
+  if (defaultArrow) defaultArrow.textContent = '↑';
+
+  hideMessage(fileMessage);
+}
+
+function dateToSortable(dateStr) {
+  if (!dateStr) return 0;
+  const [d, m, y] = dateStr.split('/').map(Number);
+  return new Date(y, m - 1, d).getTime();
+}
+
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+}
+</script>
+</body>
+</html>
