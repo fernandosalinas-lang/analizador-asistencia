@@ -52,7 +52,7 @@ body {
 
 /* Layout */
 .app {
-  max-width: 1080px;
+  max-width: 1160px;
   margin: 0 auto;
   padding: 1.5rem 1rem 3rem;
 }
@@ -331,7 +331,7 @@ table {
   width: 100%;
   border-collapse: collapse;
   font-size: 13px;
-  min-width: 760px;
+  min-width: 900px;
 }
 
 th {
@@ -446,8 +446,8 @@ tr.clickable:hover td {
   background: var(--surface);
   border-radius: var(--r-lg);
   border: 0.5px solid var(--border);
-  width: min(700px, 95vw);
-  max-height: 85vh;
+  width: min(780px, 95vw);
+  max-height: 88vh;
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -489,9 +489,54 @@ tr.clickable:hover td {
   overflow-y: auto;
 }
 
+.week-summary {
+  padding: 1rem 1.25rem 0.5rem;
+}
+
+.week-summary-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text2);
+  text-transform: uppercase;
+  letter-spacing: .05em;
+  margin-bottom: 8px;
+}
+
+.week-summary-box {
+  border: 0.5px solid var(--border);
+  border-radius: var(--r-md);
+  overflow: hidden;
+  background: var(--surface2);
+}
+
+.week-row {
+  display: grid;
+  grid-template-columns: 1fr 140px;
+  gap: 10px;
+  padding: 10px 12px;
+  border-bottom: 0.5px solid var(--border);
+  align-items: center;
+}
+
+.week-row:last-child {
+  border-bottom: none;
+}
+
+.week-label {
+  font-size: 12px;
+  color: var(--text);
+}
+
+.week-hours {
+  text-align: right;
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 600;
+}
+
 .day-row {
   display: grid;
-  grid-template-columns: 150px 1fr;
+  grid-template-columns: 150px 1fr 110px;
   align-items: start;
   gap: 8px;
   padding: 8px 1.25rem;
@@ -523,6 +568,14 @@ tr.clickable:hover td {
   margin-top: 2px;
 }
 
+.day-hours {
+  font-family: var(--mono);
+  font-size: 12px;
+  text-align: right;
+  color: var(--text2);
+  white-space: nowrap;
+}
+
 .dot {
   display: inline-block;
   width: 8px;
@@ -551,6 +604,20 @@ tr.clickable:hover td {
   .stats-grid {
     grid-template-columns: 1fr 1fr;
   }
+
+  .day-row {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+
+  .week-row {
+    grid-template-columns: 1fr;
+  }
+
+  .day-hours,
+  .week-hours {
+    text-align: left;
+  }
 }
 
 @media (max-width: 600px) {
@@ -561,11 +628,6 @@ tr.clickable:hover td {
 
   .stats-grid {
     grid-template-columns: 1fr 1fr;
-  }
-
-  .day-row {
-    grid-template-columns: 1fr;
-    gap: 4px;
   }
 
   .app-header h1 {
@@ -691,6 +753,7 @@ tr.clickable:hover td {
             <th onclick="sortBy('ausentes')">Ausencias <span id="arr-ausentes">↑</span></th>
             <th onclick="sortBy('incumple')">Fuera horario <span id="arr-incumple">↕</span></th>
             <th onclick="sortBy('diasOk')">Días ok <span id="arr-diasOk">↕</span></th>
+            <th onclick="sortBy('totalMinutosTrabajados')">Horas totales <span id="arr-totalMinutosTrabajados">↕</span></th>
             <th>Estado</th>
           </tr>
         </thead>
@@ -703,7 +766,7 @@ tr.clickable:hover td {
       <button class="btn" type="button" onclick="exportCSV()">Exportar CSV resumen</button>
     </div>
 
-    <p class="small-note">Clic en una fila para ver el detalle día a día del empleado.</p>
+    <p class="small-note">Clic en una fila para ver el detalle día a día del empleado y su resumen semanal.</p>
   </div>
 
 </div>
@@ -1014,6 +1077,18 @@ function fmtMins(mins) {
   return String(Math.floor(mins / 60)).padStart(2, '0') + ':' + String(mins % 60).padStart(2, '0');
 }
 
+function fmtHoursHM(mins) {
+  if (!mins || mins < 0) return '0h 00m';
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  return `${h}h ${String(m).padStart(2, '0')}m`;
+}
+
+function fmtHoursDecimal(mins) {
+  if (!mins || mins < 0) return '0,00';
+  return (mins / 60).toFixed(2).replace('.', ',');
+}
+
 function parseDateFromHeader(str) {
   const m = String(str).match(/(\d{2}\/\d{2}\/\d{4})/);
   return m ? m[1] : null;
@@ -1022,6 +1097,31 @@ function parseDateFromHeader(str) {
 function getDayOfWeek(dateStr) {
   const [d, mo, y] = dateStr.split('/').map(Number);
   return new Date(y, mo - 1, d).getDay();
+}
+
+function formatDate(date) {
+  const d = String(date.getDate()).padStart(2, '0');
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const y = date.getFullYear();
+  return `${d}/${m}/${y}`;
+}
+
+function getWeekKey(dateStr) {
+  if (!dateStr) return '';
+
+  const [d, m, y] = dateStr.split('/').map(Number);
+  const date = new Date(y, m - 1, d);
+
+  const jsDay = date.getDay(); // 0 dom, 1 lun, ...
+  const diffToMonday = jsDay === 0 ? -6 : 1 - jsDay;
+
+  const monday = new Date(date);
+  monday.setDate(date.getDate() + diffToMonday);
+
+  const sunday = new Date(monday);
+  sunday.setDate(monday.getDate() + 6);
+
+  return `${formatDate(monday)} al ${formatDate(sunday)}`;
 }
 
 function processData(raw) {
@@ -1062,6 +1162,7 @@ function processData(raw) {
 
   for (const d of days) {
     const key = d.day;
+
     if (!dayMap[key]) {
       dayMap[key] = d;
       continue;
@@ -1129,13 +1230,19 @@ function processData(raw) {
   for (const [legajo, data] of Object.entries(empMap).sort((a, b) => a[0].localeCompare(b[0], 'es'))) {
     let ausentes = 0;
     let incumple = 0;
+    let totalMinutosTrabajados = 0;
     const diasInfo = [];
+    const horasPorSemanaMap = {};
 
     for (const d of workingDays) {
       const fichada = data.dias[d.day] || '';
       const partes = fichada ? fichada.split(';').map(s => s.trim()).filter(Boolean) : [];
       const dateStr = parseDateFromHeader(d.day);
       const dayLabel = d.day.split(' - ')[0];
+      const weekKey = getWeekKey(dateStr);
+
+      let minutosTrabajados = 0;
+      let horasTrabajadasTexto = '0h 00m';
 
       if (!partes.length) {
         diasInfo.push({
@@ -1144,7 +1251,10 @@ function processData(raw) {
           dayLabel,
           estado: 'ausente',
           fichada: '',
-          obs: ''
+          obs: '',
+          minutosTrabajados,
+          horasTrabajadasTexto,
+          weekKey
         });
         ausentes++;
       } else if (partes.length === 1) {
@@ -1154,13 +1264,23 @@ function processData(raw) {
           dayLabel,
           estado: 'incompleto',
           fichada,
-          obs: 'Solo una marcación'
+          obs: 'Solo una marcación',
+          minutosTrabajados,
+          horasTrabajadasTexto,
+          weekKey
         });
         incumple++;
       } else {
         const entrada = parseTime(partes[0]);
         const salida = parseTime(partes[partes.length - 1]);
         const obs = [];
+
+        if (entrada !== null && salida !== null && salida >= entrada) {
+          minutosTrabajados = salida - entrada;
+          horasTrabajadasTexto = fmtHoursHM(minutosTrabajados);
+          totalMinutosTrabajados += minutosTrabajados;
+          horasPorSemanaMap[weekKey] = (horasPorSemanaMap[weekKey] || 0) + minutosTrabajados;
+        }
 
         if (entrada !== null && entrada > cfg.entradaMax) {
           obs.push(`Entrada tarde (${fmtMins(entrada)})`);
@@ -1177,7 +1297,10 @@ function processData(raw) {
             dayLabel,
             estado: 'fuera_horario',
             fichada,
-            obs: obs.join(', ')
+            obs: obs.join(', '),
+            minutosTrabajados,
+            horasTrabajadasTexto,
+            weekKey
           });
           incumple++;
         } else {
@@ -1187,13 +1310,29 @@ function processData(raw) {
             dayLabel,
             estado: 'ok',
             fichada,
-            obs: ''
+            obs: '',
+            minutosTrabajados,
+            horasTrabajadasTexto,
+            weekKey
           });
         }
       }
     }
 
     const diasOk = diasInfo.filter(d => d.estado === 'ok').length;
+
+    const horasPorSemana = Object.entries(horasPorSemanaMap)
+      .sort((a, b) => {
+        const aIni = a[0].split(' al ')[0];
+        const bIni = b[0].split(' al ')[0];
+        return dateToSortable(aIni) - dateToSortable(bIni);
+      })
+      .map(([semana, minutos]) => ({
+        semana,
+        minutos,
+        horasTexto: fmtHoursHM(minutos),
+        horasDecimal: fmtHoursDecimal(minutos)
+      }));
 
     results.push({
       legajo,
@@ -1202,7 +1341,11 @@ function processData(raw) {
       ausentes,
       incumple,
       diasOk,
-      dias_info: diasInfo
+      dias_info: diasInfo,
+      totalMinutosTrabajados,
+      totalHorasTrabajadasTexto: fmtHoursHM(totalMinutosTrabajados),
+      totalHorasTrabajadasDecimal: fmtHoursDecimal(totalMinutosTrabajados),
+      horas_por_semana: horasPorSemana
     });
   }
 
@@ -1275,13 +1418,13 @@ function renderTable() {
       return sortDir * va.localeCompare(vb, 'es', { sensitivity: 'base' });
     }
 
-    return sortDir * (va - vb);
+    return sortDir * ((va || 0) - (vb || 0));
   });
 
   const tbody = document.getElementById('tbody');
 
   if (!rows.length) {
-    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:2rem;color:#999">Sin resultados en esta categoría</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:2rem;color:#999">Sin resultados en esta categoría</td></tr>';
     return;
   }
 
@@ -1300,6 +1443,7 @@ function renderTable() {
         <td style="${ausC}">${r.ausentes}</td>
         <td style="${incC}">${r.incumple}</td>
         <td>${r.diasOk}</td>
+        <td style="font-family:var(--mono);white-space:nowrap">${escapeHtml(r.totalHorasTrabajadasTexto)}</td>
         <td>${estadoBadge}</td>
       </tr>
     `;
@@ -1313,9 +1457,32 @@ function openModal(legajo) {
 
   document.getElementById('modal-title').textContent = `${r.nombre} (${r.legajo})`;
   document.getElementById('modal-sub').textContent =
-    `${r.diasOk} días ok · ${r.ausentes} ausencias · ${r.incumple} fuera de horario — ${workingDays.length} días hábiles`;
+    `${r.diasOk} días ok · ${r.ausentes} ausencias · ${r.incumple} fuera de horario · ${r.totalHorasTrabajadasTexto} trabajadas — ${workingDays.length} días hábiles`;
 
-  document.getElementById('modal-body').innerHTML = r.dias_info.map(d => {
+  const resumenSemanalHtml = `
+    <div class="week-summary">
+      <div class="week-summary-title">Resumen semanal de horas</div>
+      <div class="week-summary-box">
+        ${
+          r.horas_por_semana.length
+            ? r.horas_por_semana.map(w => `
+                <div class="week-row">
+                  <div class="week-label">${escapeHtml(w.semana)}</div>
+                  <div class="week-hours">${escapeHtml(w.horasTexto)} (${escapeHtml(w.horasDecimal)} hs)</div>
+                </div>
+              `).join('')
+            : `
+              <div class="week-row">
+                <div class="week-label">Sin horas registradas</div>
+                <div class="week-hours">0h 00m</div>
+              </div>
+            `
+        }
+      </div>
+    </div>
+  `;
+
+  const detalleDiasHtml = r.dias_info.map(d => {
     const dotClass = d.estado === 'ok'
       ? 'dot-ok'
       : d.estado === 'ausente'
@@ -1344,10 +1511,12 @@ function openModal(legajo) {
           <div style="font-size:11px;color:var(--text2);margin-top:2px">${estadoTexto}</div>
           ${obsHtml}
         </div>
+        <div class="day-hours">${escapeHtml(d.horasTrabajadasTexto || '0h 00m')}</div>
       </div>
     `;
   }).join('');
 
+  document.getElementById('modal-body').innerHTML = resumenSemanalHtml + detalleDiasHtml;
   modalOverlay.classList.add('open');
 }
 
@@ -1371,7 +1540,7 @@ function exportCSV() {
   }
 
   const cfg = getConfig();
-  const header = ['Legajo', 'Nombre', 'Días hábiles', 'Días OK', 'Ausencias', 'Fuera horario', 'Premio'];
+  const header = ['Legajo', 'Nombre', 'Días hábiles', 'Días OK', 'Ausencias', 'Fuera horario', 'Horas totales', 'Premio'];
 
   const rows = results.map(r => [
     r.legajo,
@@ -1380,6 +1549,7 @@ function exportCSV() {
     r.diasOk,
     r.ausentes,
     r.incumple,
+    r.totalHorasTrabajadasTexto,
     r.tiene_premio ? 'Sí' : 'No'
   ]);
 
@@ -1407,7 +1577,7 @@ function exportExcel() {
     [`Días hábiles analizados: ${workingDays.length} | Entrada límite: ${document.getElementById('cfg-entrada').value} | Salida mínima: ${document.getElementById('cfg-salida').value}`],
     cfg.feriados.length ? [`Feriados excluidos: ${cfg.feriados.join(', ')}`] : [],
     [],
-    ['Legajo', 'Nombre', 'Días hábiles', 'Días OK', 'Ausencias', 'Días fuera horario', 'Premio'],
+    ['Legajo', 'Nombre', 'Días hábiles', 'Días OK', 'Ausencias', 'Días fuera horario', 'Horas totales', 'Premio'],
     ...results.map(r => [
       r.legajo,
       r.nombre,
@@ -1415,6 +1585,7 @@ function exportExcel() {
       r.diasOk,
       r.ausentes,
       r.incumple,
+      r.totalHorasTrabajadasTexto,
       r.tiene_premio ? 'SÍ' : 'NO'
     ])
   ].filter(r => r.length > 0);
@@ -1427,12 +1598,13 @@ function exportExcel() {
     { wch: 10 },
     { wch: 12 },
     { wch: 18 },
+    { wch: 14 },
     { wch: 8 }
   ];
   XLSX.utils.book_append_sheet(wb, ws1, 'Resumen');
 
   const detailData = [
-    ['Legajo', 'Nombre', 'Premio', 'Fecha', 'Día', 'Estado', 'Fichadas', 'Observación']
+    ['Legajo', 'Nombre', 'Premio', 'Fecha', 'Día', 'Semana', 'Estado', 'Fichadas', 'Horas trabajadas', 'Observación']
   ];
 
   for (const r of results) {
@@ -1451,8 +1623,10 @@ function exportExcel() {
         r.tiene_premio ? 'SÍ' : 'NO',
         d.date,
         d.dayLabel,
+        d.weekKey,
         estado,
         d.fichada,
+        d.horasTrabajadasTexto,
         d.obs
       ]);
     }
@@ -1465,8 +1639,10 @@ function exportExcel() {
     { wch: 8 },
     { wch: 12 },
     { wch: 12 },
+    { wch: 25 },
     { wch: 22 },
     { wch: 28 },
+    { wch: 16 },
     { wch: 35 }
   ];
   XLSX.utils.book_append_sheet(wb, ws2, 'Detalle por empleado');
@@ -1474,12 +1650,13 @@ function exportExcel() {
   const premioData = [
     ['EMPLEADOS CON PREMIO — ' + cfg.sector],
     [],
-    ['Legajo', 'Nombre', 'Días OK', 'Días hábiles'],
+    ['Legajo', 'Nombre', 'Días OK', 'Días hábiles', 'Horas totales'],
     ...results.filter(r => r.tiene_premio).map(r => [
       r.legajo,
       r.nombre,
       r.diasOk,
-      workingDays.length
+      workingDays.length,
+      r.totalHorasTrabajadasTexto
     ])
   ];
 
@@ -1488,9 +1665,49 @@ function exportExcel() {
     { wch: 10 },
     { wch: 30 },
     { wch: 10 },
+    { wch: 14 },
     { wch: 14 }
   ];
   XLSX.utils.book_append_sheet(wb, ws3, 'Con premio');
+
+  const semanalData = [
+    ['RESUMEN SEMANAL DE HORAS — ' + cfg.sector],
+    [],
+    ['Legajo', 'Nombre', 'Semana', 'Horas (HHh MMm)', 'Horas decimales']
+  ];
+
+  for (const r of results) {
+    if (!r.horas_por_semana.length) {
+      semanalData.push([
+        r.legajo,
+        r.nombre,
+        'Sin horas registradas',
+        '0h 00m',
+        '0,00'
+      ]);
+      continue;
+    }
+
+    for (const w of r.horas_por_semana) {
+      semanalData.push([
+        r.legajo,
+        r.nombre,
+        w.semana,
+        w.horasTexto,
+        w.horasDecimal
+      ]);
+    }
+  }
+
+  const ws4 = XLSX.utils.aoa_to_sheet(semanalData);
+  ws4['!cols'] = [
+    { wch: 10 },
+    { wch: 30 },
+    { wch: 25 },
+    { wch: 14 },
+    { wch: 14 }
+  ];
+  XLSX.utils.book_append_sheet(wb, ws4, 'Resumen semanal');
 
   XLSX.writeFile(wb, `asistencia_${slugify(cfg.sector)}.xlsx`);
 }
