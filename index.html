@@ -1124,12 +1124,55 @@ function getWeekKey(dateStr) {
   return `${formatDate(monday)} al ${formatDate(sunday)}`;
 }
 
-function processData(raw) {
-  const cfg = getConfig();
+// ── Format auto-detection ──────────────────────────────────────────────────
+// FORMATO COMPACTO (ej: Abril 2026): 7 columnas
+//   Encabezado día → col0: "lunes - DD/MM/YYYY"  col1: "Persona"
+//   Fila empleado  → col0: nombre  col1: legajo  col4: fichadas
+//
+// FORMATO ANCHO (ej: Marzo 2026): 30+ columnas
+//   Encabezado día → col2: "lunes - DD/MM/YYYY"  col8: vacío
+//   Fila empleado  → col2: nombre  col8: legajo  col23: fichadas
 
+function detectFormat(raw) {
+  for (const row of raw) {
+    const r = row || [];
+    const col0 = r[0] ? String(r[0]).trim() : '';
+    const col1 = r[1] ? String(r[1]).trim() : '';
+    if (col0.includes('/') && col0.includes('-') && col1 === 'Persona') return 'compact';
+    const col2 = r[2] ? String(r[2]).trim() : '';
+    const col8 = r[8] ? String(r[8]).trim() : '';
+    if (col2.includes('/') && col2.includes('-') && !col8) return 'wide';
+  }
+  return 'wide'; // fallback
+}
+
+function parseDaysCompact(raw) {
   const days = [];
-  let currentDay = null;
-  let empInDay = [];
+  let currentDay = null, empInDay = [];
+
+  for (const row of raw) {
+    const r = row || [];
+    const col0 = r[0] ? String(r[0]).trim() : '';
+    const col1 = r[1] ? String(r[1]).trim() : '';
+
+    if (col0.includes('/') && col0.includes('-') && col1 === 'Persona') {
+      if (currentDay && empInDay.length) days.push({ day: currentDay, employees: empInDay });
+      currentDay = col0;
+      empInDay = [];
+      continue;
+    }
+
+    if (col1 && /^\d+$/.test(col1) && col0 && !col0.startsWith('Personas')) {
+      empInDay.push({ nombre: col0, legajo: col1, fichadas: r[4] ? String(r[4]).trim() : '' });
+    }
+  }
+  if (currentDay && empInDay.length) days.push({ day: currentDay, employees: empInDay });
+  return days;
+}
+
+function parseDaysWide(raw) {
+  const days = [];
+  let currentDay = null, empInDay = [];
 
   for (const row of raw) {
     const r = row || [];
@@ -1137,9 +1180,7 @@ function processData(raw) {
     const col8 = r[8] ? String(r[8]).trim() : '';
 
     if (col2 && col2.includes('/') && col2.includes('-') && !col8) {
-      if (currentDay && empInDay.length) {
-        days.push({ day: currentDay, employees: empInDay });
-      }
+      if (currentDay && empInDay.length) days.push({ day: currentDay, employees: empInDay });
       currentDay = col2;
       empInDay = [];
       continue;
@@ -1153,10 +1194,16 @@ function processData(raw) {
       empInDay.push({ nombre, legajo, fichadas });
     }
   }
+  if (currentDay && empInDay.length) days.push({ day: currentDay, employees: empInDay });
+  return days;
+}
 
-  if (currentDay && empInDay.length) {
-    days.push({ day: currentDay, employees: empInDay });
-  }
+function processData(raw) {
+  const cfg = getConfig();
+
+  // Auto-detect format and parse day blocks accordingly
+  const fmt = detectFormat(raw);
+  const days = fmt === 'compact' ? parseDaysCompact(raw) : parseDaysWide(raw);
 
   const dayMap = {};
 
